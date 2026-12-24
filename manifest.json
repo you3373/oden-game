@@ -1,0 +1,22 @@
+{
+  "name": "深夜關東煮攤位：從 0 到有",
+  "short_name": "關東煮屋台",
+  "description": "從巷口小推車開始經營的溫馨日式深夜關東煮攤位遊戲，支援離線遊玩。",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2b1b17",
+  "theme_color": "#c0392b",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

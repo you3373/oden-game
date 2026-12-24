@@ -1,0 +1,18 @@
+【深夜關東煮攤位：從 0 到有 — PWA App 安裝與打包說明】
+
+1. 直接在手機上安裝成 App（最簡單）：
+   - 將這個壓縮檔解壓縮，上傳到免費靜態網頁空間（例如 GitHub Pages、Netlify Drop 或 Vercel）。
+   - 用手機瀏覽器打開網址：
+     * Android (Chrome)：點右上角「⋮」→「安裝應用程式 / 加到主畫面」
+     * iPhone (Safari)：點底部「分享」按鈕 →「加入主畫面」
+   - 安裝後就會像真正的 App 一樣全螢幕開啟、支援離線遊玩並自動保存進度！
+
+2. 想要真正的 Android .apk 安裝檔？
+   - 上傳到 GitHub Pages / Netlify 後，打開 https://www.pwabuilder.com/
+   - 貼上你的網址 → 點擊「Package for stores」→ 選擇 Android，即可一鍵下載可安裝的 .apk / .aab 檔案！
+
+包含檔案：
+- index.html（遊戲主程式，含 20 種食材、Lv.1~Lv.4 從 0 到有擴建、雙湯底、醬料、狂熱時間與商店）
+- manifest.json（PWA App 設定檔）
+- sw.js（離線快取 Service Worker）
+- icon-192.png / icon-512.png（App 圖示）

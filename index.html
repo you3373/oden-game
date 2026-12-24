@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#c0392b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="關東煮屋台" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>深夜關東煮攤位：從 0 到有</title>
+  <style>
+    :root {
+      --bg: #221411;
+      --wood: #5d3a24;
+      --wood-dark: #3e2516;
+      --lantern: #c0392b;
+      --gold: #f1c40f;
+      --cream: #fdf2e9;
+      --broth-normal: #c88a3b;
+      --broth-spicy: #a93226;
+      --ok: #2ecc71;
+      --warn: #e67e22;
+      --bad: #e74c3c;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", sans-serif;
+      background: linear-gradient(180deg, #1b100e 0%, #2f1b15 100%);
+      color: var(--cream); min-height: 100dvh; display: flex; flex-direction: column;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      overflow-x: hidden;
+    }
+    .header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 12px; background: rgba(0,0,0,0.4); border-bottom: 2px solid #4e2f1e;
+      gap: 6px; flex-wrap: wrap;
+    }
+    .stat-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .pill {
+      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .pill.gold { color: var(--gold); border-color: rgba(241,196,15,0.4); }
+    .pill.fever { background: #d35400; color: #fff; animation: pulse 0.5s infinite alternate; }
+    @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.06); } }
+    .icon-btn {
+      background: #4e2f1e; color: var(--cream); border: 1px solid #7a4b31;
+      border-radius: 10px; padding: 6px 9px; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .icon-btn:active { transform: scale(0.94); }
+    .banner {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 12px; background: linear-gradient(90deg, #3e2516, #6e3b20, #3e2516);
+      border-bottom: 2px solid #8c532e;
+    }
+    .stall-title { font-size: 15px; font-weight: 800; color: var(--gold); }
+    .lantern {
+      display: inline-block; background: var(--lantern); color: #fff; padding: 2px 8px;
+      border-radius: 8px; font-size: 12px; font-weight: 700; box-shadow: 0 0 10px rgba(192,57,43,0.6);
+      margin-right: 6px;
+    }
+    .customers {
+      display: flex; gap: 8px; padding: 8px 10px; overflow-x: auto; min-height: 112px;
+      scrollbar-width: none;
+    }
+    .customers::-webkit-scrollbar { display: none; }
+    .cust-card {
+      flex: 0 0 148px; background: rgba(255,248,238,0.95); color: #2b1b17;
+      border-radius: 14px; padding: 7px 8px; border: 2px solid #d4a373;
+      display: flex; flex-direction: column; justify-content: space-between;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.35);
+    }
+    .cust-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 800; }
+    .cust-items { display: flex; flex-wrap: wrap; gap: 4px; margin: 5px 0; }
+    .want-chip {
+      font-size: 11px; padding: 2px 5px; border-radius: 6px; background: #eee2d3;
+      border: 1px solid #cdb79e; font-weight: 700;
+    }
+    .want-chip.sauce-m { background: #fff3b0; border-color: #d4a017; }
+    .want-chip.sauce-s { background: #ffd6cc; border-color: #c0392b; }
+    .patience-bar { height: 6px; background: #ddd; border-radius: 99px; overflow: hidden; }
+    .patience-fill { height: 100%; background: var(--ok); transition: width 0.2s linear; }
+    .pot-section { padding: 8px 10px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    .pot-toolbar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+    .tool-btn {
+      background: #3e2516; color: var(--cream); border: 2px solid #7a4b31;
+      border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .tool-btn.active { border-color: var(--gold); background: #8e44ad; }
+    .tool-btn.mustard.active { background: #b7950b; color: #fff; }
+    .tool-btn.sweet.active { background: #a93226; color: #fff; }
+    .tool-btn.trash.active { background: #c0392b; color: #fff; }
+    .pot {
+      background: var(--broth-normal); border: 8px solid #7f8c8d; border-radius: 18px;
+      padding: 10px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+      box-shadow: inset 0 0 24px rgba(0,0,0,0.45), 0 6px 16px rgba(0,0,0,0.5);
+      transition: background 0.3s;
+    }
+    .pot.spicy { background: var(--broth-spicy); }
+    @media (min-width: 520px) { .pot { grid-template-columns: repeat(4, 1fr); } }
+    .slot {
+      background: rgba(0,0,0,0.22); border: 2px dashed rgba(255,255,255,0.28);
+      border-radius: 12px; min-height: 78px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; cursor: pointer; padding: 4px;
+      position: relative; transition: transform 0.1s;
+    }
+    .slot:active { transform: scale(0.95); }
+    .slot.raw { border-style: solid; border-color: #f5cba7; }
+    .slot.ready { border-style: solid; border-color: var(--gold); background: rgba(241,196,15,0.22); box-shadow: 0 0 12px rgba(241,196,15,0.55); }
+    .slot.burnt { border-style: solid; border-color: #2c3e50; background: rgba(20,20,20,0.65); }
+    .slot-emoji { font-size: 28px; line-height: 1.1; }
+    .slot-name { font-size: 11px; font-weight: 700; margin-top: 2px; text-align: center; }
+    .slot-prog { width: 88%; height: 5px; background: rgba(0,0,0,0.4); border-radius: 99px; overflow: hidden; margin-top: 3px; }
+    .slot-prog > div { height: 100%; background: var(--ok); }
+    .slot-badge {
+      position: absolute; top: 3px; right: 4px; font-size: 10px; font-weight: 800;
+      padding: 1px 4px; border-radius: 6px; background: rgba(0,0,0,0.55);
+    }
+    .tray-wrap {
+      background: #2b1810; border-top: 3px solid #6e3b20; padding: 8px 8px 12px;
+    }
+    .tray-title { font-size: 12px; color: #f5cba7; margin-bottom: 6px; display: flex; justify-content: space-between; }
+    .tray {
+      display: flex; gap: 7px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none;
+    }
+    .tray::-webkit-scrollbar { display: none; }
+    .ing-btn {
+      flex: 0 0 68px; background: #4e2f1e; color: var(--cream); border: 2px solid #7a4b31;
+      border-radius: 12px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center;
+      cursor: pointer; font-size: 11px; font-weight: 700;
+    }
+    .ing-btn:active { transform: scale(0.93); }
+    .ing-btn .em { font-size: 24px; }
+    .ing-btn .pr { font-size: 10px; color: var(--gold); }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      display: none; align-items: center; justify-content: center; padding: 14px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #2c1a14; border: 2px solid #d4a373; border-radius: 18px;
+      width: 100%; max-width: 440px; max-height: 86dvh; overflow-y: auto; padding: 16px;
+    }
+    .modal h2 { margin: 0 0 10px; color: var(--gold); font-size: 18px; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+    .tab-btn {
+      flex: 1; padding: 8px; border-radius: 10px; border: 1px solid #7a4b31;
+      background: #3e2516; color: var(--cream); font-weight: 700; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--lantern); border-color: var(--gold); }
+    .shop-item {
+      display: flex; align-items: center; justify-content: space-between;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px; padding: 8px 10px; margin-bottom: 7px; gap: 8px;
+    }
+    .buy-btn {
+      background: var(--gold); color: #2b1b17; border: none; border-radius: 8px;
+      padding: 6px 10px; font-weight: 800; cursor: pointer; white-space: nowrap;
+    }
+    .buy-btn:disabled { background: #555; color: #aaa; cursor: not-allowed; }
+    .primary-btn {
+      width: 100%; padding: 10px; border-radius: 12px; border: none;
+      background: var(--lantern); color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; margin-top: 8px;
+    }
+    .toast {
+      position: fixed; top: 56px; left: 50%; transform: translateX(-50%);
+      background: rgba(0,0,0,0.85); color: var(--gold); border: 1px solid var(--gold);
+      padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 700;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 60;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="stat-group">
+      <span class="pill" id="dayPill">Day 1</span>
+      <span class="pill gold" id="goldPill">💰 0</span>
+      <span class="pill" id="timePill">⏱ 90s</span>
+      <span class="pill" id="comboPill">🔥 0</span>
+    </div>
+    <div class="stat-group">
+      <button class="icon-btn" id="shopBtn">🛒</button>
+      <button class="icon-btn" id="modeBtn" title="切換模式">限時</button>
+      <button class="icon-btn" id="soundBtn">🔊</button>
+      <button class="icon-btn" id="startBtn">開始營業</button>
+    </div>
+  </div>
+
+  <div class="banner">
+    <div><span class="lantern">おでん</span><span class="stall-title" id="stallName">Lv.1 巷口推車</span></div>
+    <div style="font-size:12px;color:#f5cba7;" id="goalText">湯鍋 4 格</div>
+  </div>
+
+  <div class="customers" id="customers"></div>
+
+  <div class="pot-section">
+    <div class="pot-toolbar">
+      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+        <button class="tool-btn" id="brothBtn">🍲 鰹魚原味</button>
+        <button class="tool-btn mustard" id="mustardBtn">🟡 黃芥末</button>
+        <button class="tool-btn sweet" id="sweetBtn">🌶️ 甜辣醬</button>
+      </div>
+      <div style="display:flex;gap:5px;">
+        <button class="tool-btn" id="boostBtn">✨ 保鮮</button>
+        <button class="tool-btn trash" id="trashBtn">🗑️</button>
+      </div>
+    </div>
+    <div class="pot" id="pot"></div>
+  </div>
+
+  <div class="tray-wrap">
+    <div class="tray-title">
+      <span>點擊食材下鍋（左右滑動看全部）</span>
+      <span id="unlockedCount">6/20 已解鎖</span>
+    </div>
+    <div class="tray" id="tray"></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="modal-backdrop" id="shopModal">
+    <div class="modal">
+      <h2>🏮 屋台經營商店</h2>
+      <div class="tabs">
+        <button class="tab-btn active" id="tabUpgrade">店鋪升級</button>
+        <button class="tab-btn" id="tabIng">食材解鎖</button>
+      </div>
+      <div id="shopBody"></div>
+      <button class="primary-btn" id="closeShopBtn">關閉並繼續</button>
+      <button class="icon-btn" style="width:100%;margin-top:8px;" id="resetSaveBtn">從 Day 1 重新創業</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="endModal">
+    <div class="modal">
+      <h2 id="endTitle">🌙 今日打烊結算</h2>
+      <div id="endBody" style="line-height:1.8;font-size:14px;"></div>
+      <button class="primary-btn" id="endShopBtn">前往商店擴建</button>
+      <button class="icon-btn" style="width:100%;margin-top:8px;" id="nextDayBtn">迎接下一天營業</button>
+    </div>
+  </div>
+
+  <script>
+    const INGREDIENTS = [
+      { id:'daikon', name:'白蘿蔔', emoji:'🥣', cook:3.5, price:18, unlock:0 },
+      { id:'egg', name:'水煮蛋', emoji:'🥚', cook:3.0, price:16, unlock:0 },
+      { id:'chikuwa', name:'竹輪', emoji:'🥖', cook:3.2, price:18, unlock:0 },
+      { id:'kamaboko', name:'魚板', emoji:'🍥', cook:2.8, price:15, unlock:0 },
+      { id:'tofu', name:'油豆腐', emoji:'🧈', cook:3.3, price:18, unlock:0 },
+      { id:'konbu', name:'昆布捲', emoji:'🥬', cook:3.6, price:20, unlock:0 },
+      { id:'meatball', name:'貢丸', emoji:'🍡', cook:3.5, price:22, unlock:45 },
+      { id:'ricecake', name:'米血糕', emoji:'⬛', cook:4.0, price:24, unlock:60 },
+      { id:'konnyaku', name:'蒟蒻三角', emoji:'🔺', cook:3.2, price:20, unlock:70 },
+      { id:'mochi', name:'年糕福袋', emoji:'👝', cook:4.2, price:28, unlock:90 },
+      { id:'burdock', name:'牛蒡天婦羅', emoji:'🍢', cook:3.8, price:26, unlock:110 },
+      { id:'cabbage', name:'高麗菜捲', emoji:'🌯', cook:4.1, price:30, unlock:130 },
+      { id:'odenroll', name:'黑輪', emoji:'🌭', cook:3.4, price:25, unlock:140 },
+      { id:'goldball', name:'黃金魚蛋', emoji:'🟡', cook:3.0, price:28, unlock:160 },
+      { id:'squidball', name:'花枝丸', emoji:'⚪', cook:3.6, price:32, unlock:180 },
+      { id:'tempura', name:'甜不辣', emoji:'🫓', cook:3.2, price:26, unlock:190 },
+      { id:'babycorn', name:'玉米筍', emoji:'🌽', cook:2.9, price:24, unlock:210 },
+      { id:'mushroom', name:'杏鮑菇', emoji:'🍄', cook:3.5, price:30, unlock:230 },
+      { id:'yuba', name:'豆皮捲', emoji:'📜', cook:3.7, price:34, unlock:260 },
+      { id:'wakame', name:'海帶芽', emoji:'🌿', cook:2.6, price:22, unlock:280 }
+    ];
+
+    const STALL_LEVELS = [
+      { level: 1, name: 'Lv.1 巷口推車', slots: 4, cost: 0 },
+      { level: 2, name: 'Lv.2 轉角小攤', slots: 6, cost: 120 },
+      { level: 3, name: 'Lv.3 溫馨屋台', slots: 8, cost: 280 },
+      { level: 4, name: 'Lv.4 深夜名店', slots: 10, cost: 520 }
+    ];
+
+    const SAVE_KEY = 'oden_master_pwa_v1';
+    const defaultSave = () => ({
+      day: 1, gold: 0, stallLv: 1, heatLv: 1, keepLv: 1, tipLv: 1,
+      unlocked: INGREDIENTS.filter(i => i.unlock === 0).map(i => i.id)
+    });
+
+    function loadSave() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) return { ...defaultSave(), ...JSON.parse(raw) };
+      } catch(e) {}
+      return defaultSave();
+    }
+    function persist() {
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e) {}
+    }
+
+    let save = loadSave();
+    let soundOn = true;
+    let endless = false;
+    let playing = false;
+    let timeLeft = 90;
+    let dayEarned = 0;
+    let dayTips = 0;
+    let combo = 0;
+    let feverLeft = 0;
+    let spicy = false;
+    let tool = 'none'; // none | mustard | sweet | trash
+    let boostCd = 0;
+    let slots = [];
+    let customers = [];
+    let custId = 1;
+    let audioCtx = null;
+
+    function beep(freq=440, dur=0.08, type='sine') {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = type; o.frequency.value = freq;
+        g.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + dur);
+      } catch(e) {}
+    }
+
+    const $ = id => document.getElementById(id);
+    function showToast(msg) {
+      const t = $('toast'); t.textContent = msg; t.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => t.classList.remove('show'), 1400);
+    }
+
+    function getStall() { return STALL_LEVELS[Math.min(save.stallLv - 1, STALL_LEVELS.length - 1)]; }
+    function syncSlots() {
+      const need = getStall().slots;
+      while (slots.length < need) slots.push(null);
+      if (slots.length > need) slots.length = need;
+    }
+
+    function spawnCustomer() {
+      if (customers.length >= 4) return;
+      const types = [
+        { role:'上班族', icon:'🧑‍💼', pat:36, count:2, tip:1.0 },
+        { role:'趕時間學生', icon:'🎒', pat:26, count:2, tip:1.35 },
+        { role:'老饕大叔', icon:'👴', pat:46, count:3, tip:1.5 }
+      ];
+      const t = types[Math.floor(Math.random() * types.length)];
+      const pool = INGREDIENTS.filter(i => save.unlocked.includes(i.id));
+      const wants = [];
+      for (let i = 0; i < t.count; i++) {
+        const ing = pool[Math.floor(Math.random() * pool.length)];
+        const sauce = Math.random() < 0.35 ? (Math.random() < 0.5 ? 'mustard' : 'sweet') : 'none';
+        wants.push({ id: ing.id, name: ing.name, emoji: ing.emoji, price: ing.price, sauce });
+      }
+      customers.push({ id: custId++, ...t, maxPat: t.pat, pat: t.pat, wants });
+    }
+
+    function renderHUD() {
+      $('dayPill').textContent = 'Day ' + save.day;
+      $('goldPill').textContent = '💰 ' + save.gold;
+      $('timePill').textContent = endless ? '∞ 無盡' : ('⏱ ' + Math.ceil(timeLeft) + 's');
+      const cp = $('comboPill');
+      if (feverLeft > 0) {
+        cp.textContent = '🔥 狂熱 ' + Math.ceil(feverLeft) + 's';
+        cp.classList.add('fever');
+      } else {
+        cp.textContent = '🔥 ' + combo;
+        cp.classList.remove('fever');
+      }
+      const st = getStall();
+      $('stallName').textContent = st.name;
+      $('goalText').textContent = '湯鍋 ' + st.slots + ' 格' + (spicy ? ' · 麻辣' : ' · 鰹魚');
+      $('unlockedCount').textContent = save.unlocked.length + '/' + INGREDIENTS.length + ' 已解鎖';
+      $('brothBtn').textContent = spicy ? '🌶️ 麻辣紅湯' : '🍲 鰹魚原味';
+      $('pot').classList.toggle('spicy', spicy);
+      $('mustardBtn').classList.toggle('active', tool === 'mustard');
+      $('sweetBtn').classList.toggle('active', tool === 'sweet');
+      $('trashBtn').classList.toggle('active', tool === 'trash');
+      $('boostBtn').textContent = boostCd > 0 ? ('✨ ' + Math.ceil(boostCd) + 's') : '✨ 保鮮';
+      $('startBtn').textContent = playing ? '打烊' : '開始營業';
+      $('modeBtn').textContent = endless ? '無盡' : '限時';
+    }
+
+    function renderTray() {
+      const tray = $('tray');
+      tray.innerHTML = '';
+      INGREDIENTS.filter(i => save.unlocked.includes(i.id)).forEach(ing => {
+        const b = document.createElement('button');
+        b.className = 'ing-btn';
+        b.innerHTML = '<span class="em">' + ing.emoji + '</span><span>' + ing.name + '</span><span class="pr">$' + ing.price + '</span>';
+        b.onclick = () => putInPot(ing);
+        tray.appendChild(b);
+      });
+    }
+
+    function renderCustomers() {
+      const el = $('customers');
+      if (customers.length === 0) {
+        el.innerHTML = '<div style="padding:18px;color:#d4a373;font-size:13px;">' + (playing ? '客人馬上就來...' : '點擊右上角「開始營業」迎接客人！') + '</div>';
+        return;
+      }
+      el.innerHTML = '';
+      customers.forEach(c => {
+        const pct = Math.max(0, Math.min(100, (c.pat / c.maxPat) * 100));
+        const col = pct > 50 ? '#2ecc71' : (pct > 25 ? '#e67e22' : '#e74c3c');
+        const chips = c.wants.map(w => {
+          const sCls = w.sauce === 'mustard' ? 'sauce-m' : (w.sauce === 'sweet' ? 'sauce-s' : '');
+          const sTxt = w.sauce === 'mustard' ? '🟡' : (w.sauce === 'sweet' ? '🌶️' : '');
+          return '<span class="want-chip ' + sCls + '">' + w.emoji + w.name + sTxt + '</span>';
+        }).join('');
+        const div = document.createElement('div');
+        div.className = 'cust-card';
+        div.innerHTML = '<div class="cust-top"><span>' + c.icon + ' ' + c.role + '</span></div><div class="cust-items">' + chips + '</div><div class="patience-bar"><div class="patience-fill" style="width:' + pct + '%;background:' + col + ';"></div></div>';
+        el.appendChild(div);
+      });
+    }
+
+    function renderPot() {
+      const pot = $('pot');
+      pot.innerHTML = '';
+      slots.forEach((s, idx) => {
+        const d = document.createElement('div');
+        d.className = 'slot' + (s ? (' ' + s.state) : '');
+        if (!s) {
+          d.innerHTML = '<span style="opacity:.4;font-size:12px;">空鍋</span>';
+        } else {
+          const ratio = Math.min(100, (s.prog / s.cook) * 100);
+          const badge = s.state === 'ready' ? '可出餐' : (s.state === 'burnt' ? '焦掉了' : '煮熟中');
+          const barCol = s.state === 'ready' ? '#f1c40f' : (s.state === 'burnt' ? '#e74c3c' : '#2ecc71');
+          d.innerHTML = '<span class="slot-badge">' + badge + '</span><span class="slot-emoji">' + s.emoji + '</span><span class="slot-name">' + s.name + '</span><div class="slot-prog"><div style="width:' + ratio + '%;background:' + barCol + ';"></div></div>';
+        }
+        d.onclick = () => onSlotClick(idx);
+        pot.appendChild(d);
+      });
+    }
+
+    function putInPot(ing) {
+      if (!playing) { showToast('請先點擊「開始營業」'); return; }
+      const i = slots.findIndex(x => x === null);
+      if (i === -1) { showToast('鍋子滿了！先出餐或升級攤位'); return; }
+      slots[i] = { id: ing.id, name: ing.name, emoji: ing.emoji, price: ing.price, cook: ing.cook, prog: 0, over: 0, state: 'raw' };
+      beep(320, 0.07, 'triangle');
+      renderPot();
+    }
+
+    function onSlotClick(idx) {
+      const s = slots[idx];
+      if (!s) return;
+      if (tool === 'trash' || s.state === 'burnt') {
+        slots[idx] = null;
+        if (s.state === 'burnt') { combo = 0; showToast('丟棄焦掉食材'); }
+        beep(180, 0.08, 'sawtooth');
+        renderPot(); renderHUD();
+        return;
+      }
+      if (s.state !== 'ready') { showToast('還沒煮熟喔！'); return; }
+      // Find matching customer
+      let targetIdx = customers.findIndex(c => c.wants.some(w => w.id === s.id && (w.sauce === tool || (w.sauce === 'none' && tool === 'none'))));
+      if (targetIdx === -1) targetIdx = customers.findIndex(c => c.wants.some(w => w.id === s.id));
+      if (targetIdx === -1) { showToast('目前沒有客人點 ' + s.name); return; }
+
+      const cust = customers[targetIdx];
+      let wIdx = cust.wants.findIndex(w => w.id === s.id && w.sauce === tool);
+      const sauceHit = (wIdx !== -1 && tool !== 'none');
+      if (wIdx === -1) wIdx = cust.wants.findIndex(w => w.id === s.id);
+      cust.wants.splice(wIdx, 1);
+      slots[idx] = null;
+
+      combo++;
+      if (combo >= 5 && feverLeft <= 0) { feverLeft = 10; showToast('🔥 觸發屋台狂熱！金幣 2 倍！'); }
+
+      let earned = s.price * (spicy ? 1.2 : 1) * (1 + (save.tipLv - 1) * 0.15) * (feverLeft > 0 ? 2 : 1);
+      let tip = sauceHit ? Math.round(s.price * 0.4) : 0;
+      if (cust.wants.length === 0) {
+        tip += Math.round(10 * cust.tip);
+        customers.splice(targetIdx, 1);
+      }
+      const total = Math.round(earned + tip);
+      save.gold += total; dayEarned += total; dayTips += tip;
+      persist();
+      beep(660, 0.1, 'sine');
+      showToast('+' + total + ' 金幣' + (sauceHit ? ' (醬料小費!)' : ''));
+      tool = 'none';
+      renderHUD(); renderPot(); renderCustomers();
+    }
+
+    function openShop() {
+      $('shopModal').classList.add('open');
+      renderShop('upgrade');
+    }
+
+    function renderShop(tab) {
+      $('tabUpgrade').classList.toggle('active', tab === 'upgrade');
+      $('tabIng').classList.toggle('active', tab === 'ing');
+      const body = $('shopBody');
+      body.innerHTML = '';
+      if (tab === 'upgrade') {
+        const nextStall = STALL_LEVELS[save.stallLv];
+        if (nextStall) {
+          body.innerHTML += shopRow('🏮 升級攤位：' + nextStall.name, '擴充湯鍋至 ' + nextStall.slots + ' 格', nextStall.cost, () => {
+            if (save.gold < nextStall.cost) return;
+            save.gold -= nextStall.cost; save.stallLv++; syncSlots(); persist(); renderAll(); renderShop('upgrade');
+          });
+        } else {
+          body.innerHTML += '<div class="shop-item"><span>🏆 已達最高 Lv.4 深夜名店</span></div>';
+        }
+        const hCost = save.heatLv * 70;
+        body.innerHTML += shopRow('🔥 火力加強 Lv.' + save.heatLv, '食材煮熟速度 +15%', hCost, () => {
+          if (save.gold < hCost) return;
+          save.gold -= hCost; save.heatLv++; persist(); renderAll(); renderShop('upgrade');
+        });
+        const kCost = save.keepLv * 70;
+        body.innerHTML += shopRow('♨️ 保溫鎖鮮 Lv.' + save.keepLv, '過熟速度減慢 15%', kCost, () => {
+          if (save.gold < kCost) return;
+          save.gold -= kCost; save.keepLv++; persist(); renderAll(); renderShop('upgrade');
+        });
+        const tCost = save.tipLv * 80;
+        body.innerHTML += shopRow('💰 小費加成 Lv.' + save.tipLv, '所有售價與小費 +15%', tCost, () => {
+          if (save.gold < tCost) return;
+          save.gold -= tCost; save.tipLv++; persist(); renderAll(); renderShop('upgrade');
+        });
+      } else {
+        INGREDIENTS.filter(i => !save.unlocked.includes(i.id)).forEach(ing => {
+          body.innerHTML += shopRow(ing.emoji + ' ' + ing.name, '售價 $' + ing.price, ing.unlock, () => {
+            if (save.gold < ing.unlock) return;
+            save.gold -= ing.unlock; save.unlocked.push(ing.id); persist(); renderAll(); renderShop('ing');
+          });
+        });
+        if (save.unlocked.length === INGREDIENTS.length) {
+          body.innerHTML = '<div class="shop-item"><span>🎉 全部 20 種食材都已解鎖！</span></div>';
+        }
+      }
+      body.querySelectorAll('button[data-idx]').forEach(btn => {
+        btn.onclick = () => shopActions[Number(btn.dataset.idx)]();
+      });
+    }
+
+    let shopActions = [];
+    function shopRow(title, desc, cost, fn) {
+      if (shopActions.length > 40) shopActions = [];
+      const idx = shopActions.push(fn) - 1;
+      const dis = save.gold < cost ? 'disabled' : '';
+      return '<div class="shop-item"><div><div style="font-weight:800;font-size:14px;">' + title + '</div><div style="font-size:12px;color:#d4a373;">' + desc + '</div></div><button class="buy-btn" data-idx="' + idx + '" ' + dis + '>$' + cost + '</button></div>';
+    }
+
+    function endDay() {
+      playing = false;
+      $('endBody').innerHTML = '第 <b>' + save.day + '</b> 天營業結束！<br>今日營業額：<b>$' + dayEarned + '</b><br>其中小費獎勵：<b>$' + dayTips + '</b><br>目前總資產：<b>$' + save.gold + '</b><br>目前店鋪：<b>' + getStall().name + '</b>';
+      save.day++; persist();
+      $('endModal').classList.add('open');
+      renderHUD();
+    }
+
+    function renderAll() { syncSlots(); renderHUD(); renderTray(); renderPot(); renderCustomers(); }
+
+    $('startBtn').onclick = () => {
+      if (playing) { endDay(); return; }
+      playing = true; timeLeft = 90; dayEarned = 0; dayTips = 0; combo = 0; feverLeft = 0;
+      customers = []; slots = new Array(getStall().slots).fill(null);
+      spawnCustomer(); renderAll();
+    };
+    $('modeBtn').onclick = () => { endless = !endless; renderHUD(); };
+    $('soundBtn').onclick = () => { soundOn = !soundOn; $('soundBtn').textContent = soundOn ? '🔊' : '🔇'; };
+    $('brothBtn').onclick = () => { spicy = !spicy; renderHUD(); };
+    $('mustardBtn').onclick = () => { tool = tool === 'mustard' ? 'none' : 'mustard'; renderHUD(); };
+    $('sweetBtn').onclick = () => { tool = tool === 'sweet' ? 'none' : 'sweet'; renderHUD(); };
+    $('trashBtn').onclick = () => { tool = tool === 'trash' ? 'none' : 'trash'; renderHUD(); };
+    $('boostBtn').onclick = () => {
+      if (!playing || boostCd > 0) return;
+      boostCd = 18;
+      customers.forEach(c => c.pat = Math.min(c.maxPat, c.pat + 10));
+      slots.forEach(s => { if (s && s.state === 'ready') s.over = Math.max(0, s.over - 3); });
+      showToast('✨ 客人耐心回復並減緩過熟！');
+      renderHUD(); renderCustomers();
+    };
+    $('shopBtn').onclick = openShop;
+    $('closeShopBtn').onclick = () => $('shopModal').classList.remove('open');
+    $('tabUpgrade').onclick = () => { shopActions = []; renderShop('upgrade'); };
+    $('tabIng').onclick = () => { shopActions = []; renderShop('ing'); };
+    $('resetSaveBtn').onclick = () => {
+      if (confirm('確定要清除進度，從 Day 1 重新創業嗎？')) {
+        save = defaultSave(); persist(); $('shopModal').classList.remove('open'); renderAll();
+      }
+    };
+    $('endShopBtn').onclick = () => { $('endModal').classList.remove('open'); openShop(); };
+    $('nextDayBtn').onclick = () => { $('endModal').classList.remove('open'); $('startBtn').click(); };
+
+    let tickAcc = 0;
+    setInterval(() => {
+      const dt = 0.2;
+      if (!playing) return;
+      if (!endless) {
+        timeLeft -= dt;
+        if (timeLeft <= 0) { endDay(); return; }
+      }
+      if (feverLeft > 0) feverLeft -= dt;
+      if (boostCd > 0) boostCd -= dt;
+
+      const heatMult = (1 + (save.heatLv - 1) * 0.15) * (spicy ? 1.35 : 1);
+      const overMult = Math.max(0.35, 1 - (save.keepLv - 1) * 0.15) * (spicy ? 1.25 : 1);
+      slots.forEach(s => {
+        if (!s) return;
+        if (s.state === 'raw') {
+          s.prog += dt * heatMult;
+          if (s.prog >= s.cook) { s.state = 'ready'; beep(520, 0.06); }
+        } else if (s.state === 'ready') {
+          s.over += dt * overMult;
+          if (s.over >= 7) { s.state = 'burnt'; beep(150, 0.12, 'sawtooth'); }
+        }
+      });
+
+      if (feverLeft <= 0) {
+        customers = customers.filter(c => {
+          c.pat -= dt;
+          if (c.pat <= 0) { combo = 0; showToast(c.role + ' 離開了...'); return false; }
+          return true;
+        });
+      }
+      tickAcc += dt;
+      if (tickAcc >= 3.2) { tickAcc = 0; spawnCustomer(); }
+      renderHUD(); renderPot(); renderCustomers();
+    }, 200);
+
+    renderAll();
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>
